@@ -1,5 +1,7 @@
 /** Pure game rules: no React, so they can be unit-tested on their own. */
 
+import { solvableMines } from './generate.ts';
+
 export type Config = { cols: number; rows: number; mines: number };
 export type Status = 'ready' | 'playing' | 'won' | 'lost';
 export type Mark = 'hidden' | 'flag' | 'open';
@@ -47,29 +49,19 @@ export function neighbours({ cols, rows }: Size, index: number): number[] {
 }
 
 /**
- * Places the mines at random, after the first tap, keeping the tapped cell and
- * its neighbours clear so that the first tap always opens an area.
+ * Places the mines after the first tap. The tapped cell and its neighbours stay
+ * clear, and the board can always be finished from there without guessing.
  */
 export function layMines(game: Game, first: number, random: () => number = Math.random): Game {
-  const safe = new Set([first, ...neighbours(game, first)]);
-  const spots = game.cells.map((_, i) => i).filter((i) => !safe.has(i));
-  const count = Math.min(game.mines, spots.length);
-
-  // Partial Fisher-Yates shuffle: every layout is equally likely.
-  for (let i = 0; i < count; i++) {
-    const j = i + Math.floor(random() * (spots.length - i));
-    [spots[i], spots[j]] = [spots[j], spots[i]];
-  }
-  const mines = new Set(spots.slice(0, count));
-
+  const around = game.cells.map((_, i) => neighbours(game, i));
+  const { mines } = solvableMines(game.mines, around, first, random);
   return {
     ...game,
-    mines: count,
     status: 'playing',
     cells: game.cells.map((cell, i) => ({
       ...cell,
-      mine: mines.has(i),
-      adjacent: neighbours(game, i).filter((n) => mines.has(n)).length,
+      mine: mines[i] === 1,
+      adjacent: around[i].filter((n) => mines[n] === 1).length,
     })),
   };
 }

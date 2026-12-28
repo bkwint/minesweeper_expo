@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { createGame, layMines, minesLeft, neighbours, reducer } from '../src/game.ts';
+import { randomMines, solvableMines, solve } from '../src/generate.ts';
 import { cellSize, clampConfig, gridLimits, MIN_CELL, mineLimits, presets } from '../src/limits.ts';
 
 const config = { cols: 9, rows: 12, mines: 20 };
@@ -20,6 +21,9 @@ function draw(...lines) {
     })),
   };
 }
+
+const table = (size) =>
+  Array.from({ length: size.cols * size.rows }, (_, i) => neighbours(size, i));
 
 test('neighbours stay on the board', () => {
   const size = { cols: 3, rows: 3 };
@@ -42,9 +46,9 @@ test('layouts are random and spread evenly', () => {
   const hits = new Array(config.cols * config.rows).fill(0);
   const seen = new Set();
   for (let n = 0; n < 4000; n++) {
-    const mines = minesOf(layMines(createGame(config), 0));
+    const mines = randomMines(config.mines, table(config), 0, Math.random);
     seen.add(mines.join());
-    mines.forEach((i) => hits[i]++);
+    mines.forEach((mine, i) => (hits[i] += mine));
   }
   assert.equal(seen.size, 4000);
   const expected = (4000 * config.mines) / (hits.length - 4);
@@ -104,5 +108,44 @@ test('every grid allowed on common phones has tappable cells', () => {
     }
     const { min, max } = mineLimits(6, 6);
     assert.ok(min >= 1 && max <= 27);
+  }
+});
+
+test('the solver refuses a 50/50 ending', () => {
+  // The two cells in the bottom right corner are walled in: either may be the mine.
+  const g = draw('.....', '.....', '..***', '..**.');
+  const h = draw('.....', '.....', '..***', '..*.*');
+  for (const board of [g, h]) {
+    const mines = Uint8Array.from(board.cells, (c) => (c.mine ? 1 : 0));
+    assert.equal(solve(mines, table(board), 0).solved, false);
+  }
+});
+
+test('the solver is never wrong, also on boards it cannot finish', () => {
+  let unfinished = 0;
+  for (let n = 0; n < 5000; n++) {
+    const mines = randomMines(20, table(config), n % 108, Math.random);
+    const { known, solved } = solve(mines, table(config), n % 108);
+    if (!solved) unfinished++;
+    known.forEach((k, i) => {
+      if (k === 1) assert.equal(mines[i], 0);
+      if (k === 2) assert.equal(mines[i], 1);
+    });
+  }
+  assert.ok(unfinished > 500);
+});
+
+test('every generated board can be solved, up to the most mines allowed', () => {
+  for (const [cols, rows] of [[6, 6], [6, 13], [9, 9], [10, 13], [12, 21], [16, 24]]) {
+    const { min, max } = mineLimits(cols, rows);
+    for (const count of [min, Math.round((min + max) / 2), max]) {
+      const around = table({ cols, rows });
+      for (let n = 0; n < 150; n++) {
+        const first = Math.floor(Math.random() * cols * rows);
+        const { mines } = solvableMines(count, around, first);
+        assert.equal(mines.reduce((a, b) => a + b, 0), count);
+        assert.ok(solve(mines, around, first).solved, `${cols}x${rows}, ${count} mines`);
+      }
+    }
   }
 });
