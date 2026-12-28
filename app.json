@@ -1,0 +1,33 @@
+{
+  "expo": {
+    "name": "Minesweeper",
+    "slug": "minesweeper",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#c0c0c0",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.bkwint.minesweeper"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "backgroundColor": "#0b6e6e",
+    "extra": {
+      "eas": {
+        "projectId": "fd68ce19-e4c7-432c-97d8-f415d0b5d78b"
+      }
+    },
+    "owner": "bkwint"
+  }
+}
